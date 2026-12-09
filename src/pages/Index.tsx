@@ -5,6 +5,7 @@ import { BikeCard } from "@/components/BikeCard";
 import { AddBikeForm } from "@/components/AddBikeForm";
 import { AddMaintenanceForm } from "@/components/AddMaintenanceForm";
 import { RecordsTable } from "@/components/RecordsTable";
+import { AIChatWidget } from "@/components/AIChatWidget";
 
 type View = "dashboard" | "add-bike" | "add-maintenance" | "records";
 
@@ -86,8 +87,11 @@ const Index = () => {
         </AnimatePresence>
       </main>
 
+      {/* AI Chatbot Widget */}
+      <AIChatWidget />
+
       {/* Bottom Nav */}
-      <nav className="fixed bottom-0 left-0 right-0 border-t-2 border-foreground/5 bg-background/95 backdrop-blur">
+      <nav className="fixed bottom-0 left-0 right-0 border-t-2 border-foreground/5 bg-background/95 backdrop-blur z-20">
         <div className="max-w-lg mx-auto grid grid-cols-3 gap-1 px-2 py-2">
           <NavBtn
             label="Add Bike"
