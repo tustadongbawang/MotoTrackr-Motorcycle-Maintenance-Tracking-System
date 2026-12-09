@@ -1,15 +1,24 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useStore } from "@/hooks/use-store";
 import { createMotoChat } from "@/lib/ai";
-import { MOTORCYCLE_MODELS, MAINTENANCE_TYPES } from "@/lib/moto-data";
+import {
+  MOTORCYCLE_MODELS,
+  MAINTENANCE_TYPES,
+  type UserMotorcycle,
+  type MaintenanceRecord,
+} from "@/lib/moto-data";
 
 interface Message {
   role: "user" | "model";
   text: string;
 }
 
-export function AIChatWidget() {
+interface Props {
+  bikes: UserMotorcycle[];
+  records: MaintenanceRecord[];
+}
+
+export function AIChatWidget({ bikes, records }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([
@@ -22,23 +31,46 @@ export function AIChatWidget() {
   const chatRef = useRef<any>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const store = useStore();
-
   useEffect(() => {
-    const bikesSummary = store.bikes
+    const bikesSummary = bikes
       .map((b) => {
-        const model = MOTORCYCLE_MODELS.find((m) => m.id === b.modelId)?.name || b.modelId;
-        const bikeRecords = store.records.filter((r) => r.motorcycleId === b.id);
-        return `- ${model} (Odometer: ${b.currentKm} km, Records: ${bikeRecords.length})`;
+        const model = MOTORCYCLE_MODELS.find((m) => m.id === b.modelId);
+        return `- ${model?.name ?? b.modelId} (${model?.transmission ?? "?"}), odometer: ${b.currentKm} km`;
       })
       .join("\n");
 
-    const context = store.bikes.length === 0
-      ? "No motorcycles registered yet."
-      : `User's Motorcycles:\n${bikesSummary}\n\nMaintenance Types:\n${MAINTENANCE_TYPES.map((m) => `- ${m.name} (${m.intervalKm} km / ${m.intervalDays} days)`).join("\n")}`;
+    const recordsSummary =
+      records.length === 0
+        ? "No maintenance records yet."
+        : [...records]
+            .sort(
+              (a, b) =>
+                new Date(b.datePerformed).getTime() - new Date(a.datePerformed).getTime()
+            )
+            .map((r) => {
+              const bike = bikes.find((b) => b.id === r.motorcycleId);
+              const model = MOTORCYCLE_MODELS.find((m) => m.id === bike?.modelId);
+              const type = MAINTENANCE_TYPES.find((t) => t.id === r.maintenanceTypeId);
+              return `- ${model?.name ?? "Unknown bike"}: ${type?.name ?? r.maintenanceTypeId} on ${new Date(r.datePerformed).toLocaleDateString()} at ${r.kmAtService} km, cost ${r.cost}`;
+            })
+            .join("\n");
+
+    const context =
+      bikes.length === 0
+        ? "No motorcycles registered yet."
+        : `Today's date: ${new Date().toLocaleDateString()}
+
+User's Motorcycles:
+${bikesSummary}
+
+Maintenance Records (newest first):
+${recordsSummary}
+
+Maintenance Types and intervals:
+${MAINTENANCE_TYPES.map((m) => `- ${m.name} (every ${m.intervalKm} km or ${m.intervalDays} days)`).join("\n")}`;
 
     chatRef.current = createMotoChat(context);
-  }, [store.bikes, store.records]);
+  }, [bikes, records]);
 
   useEffect(() => {
     if (isOpen) {

@@ -88,7 +88,7 @@ const Index = () => {
       </main>
 
       {/* AI Chatbot Widget */}
-      <AIChatWidget />
+      <AIChatWidget bikes={store.bikes} records={store.records} />
 
       {/* Bottom Nav */}
       <nav className="fixed bottom-0 left-0 right-0 border-t-2 border-foreground/5 bg-background/95 backdrop-blur z-20">
